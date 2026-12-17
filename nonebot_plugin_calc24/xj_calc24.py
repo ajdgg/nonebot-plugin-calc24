@@ -1,5 +1,7 @@
 import re
 import random
+import ast
+import operator
 from .file_handle import file_handle
 
 file_handle = file_handle()
@@ -36,6 +38,48 @@ def regular_expression(regular, string):
     return False
 
 
+ALLOWED_BINOPS = {
+    ast.Add: operator.add,       # +
+    ast.Sub: operator.sub,       # -
+    ast.Mult: operator.mul,      # *
+    ast.Div: operator.truediv,   # /
+}
+
+ALLOWED_UNARYOPS = {
+    ast.UAdd: operator.pos,      # +
+    ast.USub: operator.neg,      # -
+}
+
+
+def e_eval(expr):
+    # 将表达式解析为 AST
+    tree = ast.parse(expr, mode='eval')
+
+    def _eval(node):
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+
+        if isinstance(node, ast.BinOp):
+            if type(node.op) not in ALLOWED_BINOPS:
+                raise ValueError(f"不允许的二元运算符: {type(node.op).__name__}")
+            left = _eval(node.left)
+            right = _eval(node.right)
+            return ALLOWED_BINOPS[type(node.op)](left, right)
+
+        if isinstance(node, ast.UnaryOp):
+            if type(node.op) not in ALLOWED_UNARYOPS:
+                raise ValueError(f"不允许的一元运算符: {type(node.op).__name__}")
+            operand = _eval(node.operand)
+            return ALLOWED_UNARYOPS[type(node.op)](operand)
+
+        if isinstance(node, ast.Constant):
+            return node.value
+
+        raise ValueError(f"不允许的表达式类型: {type(node).__name__}")
+
+    return _eval(tree.body)
+
+
 class xj_calc24:
     def calc_a_main(self):
         return random_number_generator()
@@ -49,10 +93,13 @@ class xj_calc24:
         plain_english_text = equation.replace('（', '(').replace('）', ')')
         numbers_str = re.findall(r'\d+', plain_english_text)
         numbers_int = [int(num) for num in numbers_str]
-        # print("csaa",numbers_int)
         if paixu(numbers_int) != paixu(array):
             return 'NO'
 
-        if eval(plain_english_text) == 24:
-            return
+        try:
+            if e_eval(plain_english_text) == 24:
+                return
+        except ValueError:
+            return 'NO'
+
         return 'ERROR'
