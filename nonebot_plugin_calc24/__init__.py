@@ -103,7 +103,7 @@ async def handle_calc24_input(bot: Bot, event: Event):
         else:
             if _continuous_mode['pattern']:
                 a_data = class_calc24.calc_a_main()
-                _original_array['array'] = a_data
+                _original_array[user_id]['array'] = a_data
                 await calc24.send(f'{sender_nickname}答对了呢，下一题是：{str(a_data)}')
             else:
                 del _calc24_session[user_id]
